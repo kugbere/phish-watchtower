@@ -10,16 +10,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   build-and-scan:
     runs-on: ubuntu-latest
     outputs:
       high_count: ${{ steps.scan.outputs.high_count }}
       sample_domains: ${{ steps.scan.outputs.sample_domains }}
+      new_mx_count: ${{ steps.scan.outputs.new_mx_count }}
+      new_mx_json: ${{ steps.scan.outputs.new_mx_json }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -38,10 +36,13 @@ jobs:
 
       - name: Run phishing & lookalike scan
         id: scan
+        env:
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+          PREV_REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/report.json
         run: python scripts/scan.py
 
       - name: Send mobile push alert (optional)
-        if: steps.scan.outputs.high_count != '0'
+        if: steps.scan.outputs.high_count != '' && steps.scan.outputs.high_count != '0'
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           HIGH_COUNT: ${{ steps.scan.outputs.high_count }}
@@ -64,6 +65,9 @@ jobs:
   deploy:
     needs: build-and-scan
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
@@ -74,3 +78,26 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  create-issues:
+    needs: build-and-scan
+    if: needs.build-and-scan.outputs.new_mx_count != '' && needs.build-and-scan.outputs.new_mx_count != '0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Open triage issues for new MX lookalikes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          NEW_MX_PAYLOAD: ${{ needs.build-and-scan.outputs.new_mx_json }}
+        run: python scripts/open_issues.py
