@@ -12,8 +12,7 @@ from pathlib import Path
 
 OPENPHISH_URL = "https://openphish.com/feed.txt"
 PHISHING_DB_URL = (
-    "https://raw.githubusercontent.com/Phishing-Database/"
-    "Phishing.Database/refs/heads/master/phishing-domains-ACTIVE.txt"
+    "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/refs/heads/master/phishing-domains-ACTIVE/phishing-domains-ACTIVE1.txt"
 )
 THREATFOX_API_URL = "https://threatfox-api.abuse.ch/api/v1/"
 URLHAUS_RECENT_URL = "https://urlhaus-api.abuse.ch/v1/urls/recent/limit/100/"
