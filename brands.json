@@ -2,9 +2,19 @@
   "brands": [
     {
       "domain": "joetoons.ga",
-      "keywords": ["joetoons"]
+      "keywords": ["example"]
     }
   ],
   "max_rdap_checks": 15,
-  "new_domain_days": 30
+  "new_domain_days": 30,
+  "max_issues_per_run": 5,
+  "abusech_tags": [
+    "device-code-phishing",
+    "microsoft365",
+    "m365",
+    "office365",
+    "phishing",
+    "aitm",
+    "bec"
+  ]
 }
