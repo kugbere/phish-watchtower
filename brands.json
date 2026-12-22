@@ -1,0 +1,10 @@
+{
+  "brands": [
+    {
+      "domain": "joetoons.ga",
+      "keywords": ["joetoons"]
+    }
+  ],
+  "max_rdap_checks": 15,
+  "new_domain_days": 30
+}
