@@ -1,0 +1,76 @@
+name: BEC & Phishing Watchtower
+
+on:
+  schedule:
+    - cron: "15 */12 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-scan:
+    runs-on: ubuntu-latest
+    outputs:
+      high_count: ${{ steps.scan.outputs.high_count }}
+      sample_domains: ${{ steps.scan.outputs.sample_domains }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run quality-gate tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run phishing & lookalike scan
+        id: scan
+        run: python scripts/scan.py
+
+      - name: Send mobile push alert (optional)
+        if: steps.scan.outputs.high_count != '0'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          HIGH_COUNT: ${{ steps.scan.outputs.high_count }}
+          SAMPLE: ${{ steps.scan.outputs.sample_domains }}
+        run: |
+          if [ -n "$NTFY_TOPIC" ]; then
+            curl -fsS \
+              -H "Title: Watchtower: ${HIGH_COUNT} High-Risk Phishing/BEC Hits" \
+              -H "Priority: high" \
+              -H "Tags: warning" \
+              -d "Sample domains: ${SAMPLE}" \
+              "https://ntfy.sh/${NTFY_TOPIC}"
+          fi
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build-and-scan
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
