@@ -611,8 +611,11 @@ def main() -> None:
         "blocklist_preview": clean_blocklist[:2000],
     }
     (out_dir / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    (out_dir / "index.html").write_text(build_html(), encoding="utf-8")
-
+    frontend = Path("web/index.html")
+    if frontend.exists():
+        (out_dir / "index.html").write_text(frontend.read_text(encoding="utf-8"), encoding="utf-8")
+    else:
+        (out_dir / "index.html").write_text(build_html(), encoding="utf-8")
     gh_output = os.environ.get("GITHUB_OUTPUT")
     if gh_output:
         compact_mx = json.dumps(new_mx_lookalikes, ensure_ascii=True, separators=(",", ":"))
