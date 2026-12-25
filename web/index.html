@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Scam Check">
+  <title>Scam &amp; Link Checker</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --high-bg: #fef2f2;
+      --high-border: #ef4444;
+      --high-text: #991b1b;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --safe-bg: #f0fdf4;
+      --safe-border: #22c55e;
+      --safe-text: #166534;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px 14px 40px;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    header { margin-bottom: 16px; }
+    h1 { font-size: 1.45rem; margin: 0 0 6px; letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .pill {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #075985;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      margin-bottom: 14px;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 16px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      resize: vertical;
+      color: var(--text);
+      background: #ffffff;
+    }
+    textarea:focus { outline: none; border-color: var(--primary); }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button {
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #ffffff;
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:active { background: var(--primary-dark); }
+    .samples { margin-top: 12px; }
+    .samples-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .sample-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: #334155;
+    }
+    .result { display: none; border-width: 2px; }
+    .result.HIGH { background: var(--high-bg); border-color: var(--high-border); }
+    .result.MEDIUM { background: var(--warn-bg); border-color: var(--warn-border); }
+    .result.LOW { background: var(--safe-bg); border-color: var(--safe-border); }
+    .verdict-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-bottom: 8px;
+    }
+    .HIGH .verdict-badge { background: #fee2e2; color: var(--high-text); }
+    .MEDIUM .verdict-badge { background: #fef3c7; color: var(--warn-text); }
+    .LOW .verdict-badge { background: #dcfce7; color: var(--safe-text); }
+    .verdict-title { font-size: 1.2rem; font-weight: 700; margin: 0 0 6px; }
+    .verdict-sub { margin: 0 0 12px; font-size: 0.92rem; color: #334155; }
+    .section-title { font-size: 0.9rem; font-weight: 700; margin: 14px 0 6px; }
+    ul { margin: 0; padding-left: 20px; }
+    li { margin-bottom: 6px; font-size: 0.92rem; }
+    .items-box {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      word-break: break-all;
+      margin-top: 8px;
+    }
+    .copy-row { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
+    .copy-msg { font-size: 0.85rem; color: var(--muted); }
+    .privacy { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+    footer a { color: #334155; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Scam &amp; Link Checker</h1>
+      <p class="sub">Got a weird link, SMS, WhatsApp message, or email? Paste it below before you tap or reply.</p>
+      <div class="pill" id="feedStatus">Loading live scam list...</div>
+    </header>
+
+    <div class="card">
+      <label for="inputText">Paste a link, email address, or full message</label>
+      <textarea id="inputText" placeholder="Example: Urgent! Your account is locked. Verify now at https://..."></textarea>
+      <div class="actions">
+        <button class="btn-primary" id="checkBtn" type="button">Check Now</button>
+        <button id="pasteBtn" type="button">Paste</button>
+        <button id="clearBtn" type="button">Clear</button>
+      </div>
+      <div class="samples">
+        <div class="samples-label">Try an example:</div>
+        <div class="sample-row">
+          <button class="chip" type="button" data-sample="delivery">Fake delivery SMS</button>
+          <button class="chip" type="button" data-sample="login">Fake Microsoft login</button>
+          <button class="chip" type="button" data-sample="bec">Fake invoice email</button>
+        </div>
+      </div>
+      <div class="privacy">Private by design: checks happen right on your phone. Nothing you paste is sent to a server.</div>
+    </div>
+
+    <div class="card result" id="resultCard" aria-live="polite">
+      <div class="verdict-badge" id="verdictBadge"></div>
+      <h2 class="verdict-title" id="verdictTitle"></h2>
+      <p class="verdict-sub" id="verdictSub"></p>
+      <div id="checkedWrap" class="items-box" style="display:none;"></div>
+      <div class="section-title" id="reasonsTitle">What we noticed</div>
+      <ul id="reasonsList"></ul>
+      <div class="section-title">What to do next</div>
+      <ul id="adviceList"></ul>
+      <div class="copy-row">
+        <button id="copyBtn" type="button">Copy warning to share</button>
+        <span class="copy-msg" id="copyMsg"></span>
+      </div>
+    </div>
+
+    <footer>
+      <div id="updatedLine">Live phishing feed powered by BEC &amp; Phishing Watchtower.</div>
+      <div style="margin-top:6px;">
+        Admin feeds:
+        <a href="blocklist.txt">blocklist.txt</a> &middot;
+        <a href="hosts.txt">hosts.txt</a> &middot;
+        <a href="adblock.txt">adblock.txt</a> &middot;
+        <a href="report.json">report.json</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const SAMPLES = {
+      delivery: "DHL Notice: Your parcel could not be delivered due to an unpaid fee. Confirm your details within 24 hours to avoid return: https://dhl-parcel-verify.pages.dev/track",
+      login: "URGENT: Unusual sign-in detected on your Microsoft 365 account. Your account will be suspended today. Verify your password immediately at http://microsoft-security-check.xyz/login",
+      bec: "Hi, are you at your desk? Please keep this confidential. We changed our bank account details—process the urgent vendor invoice today by wire transfer to the new account number."
+    };
+
+    const SHORTENERS = new Set([
+      "bit.ly", "tinyurl.com", "t.co", "rb.gy", "cutt.ly", "is.gd", "shorturl.at",
+      "ow.ly", "rebrand.ly", "tiny.cc", "t.ly", "short.gy", "s.id", "v.gd", "bl.ink"
+    ]);
+
+    const ABUSED_HOSTS = [
+      "pages.dev", "workers.dev", "vercel.app", "netlify.app", "web.app",
+      "firebaseapp.com", "github.io", "craftum.io", "weebly.com", "blogspot.com",
+      "ngrok-free.app", "trycloudflare.com", "duckdns.org", "glitch.me",
+      "000webhostapp.com", "azurewebsites.net"
+    ];
+
+    const RISKY_TLDS = new Set([
+      "tk", "ml", "ga", "cf", "gq", "xyz", "top", "click", "work", "loan",
+      "zip", "mov", "icu", "buzz", "cfd", "sbs", "rest", "cam"
+    ]);
+
+    const BRANDS = {
+      microsoft: ["microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com", "sharepoint.com", "onedrive.com", "aka.ms"],
+      office365: ["microsoft.com", "office.com", "office365.com", "microsoftonline.com"],
+      outlook: ["outlook.com", "live.com", "microsoft.com"],
+      google: ["google.com", "gmail.com", "youtube.com", "goo.gle"],
+      apple: ["apple.com", "icloud.com"],
+      icloud: ["icloud.com", "apple.com"],
+      paypal: ["paypal.com"],
+      amazon: ["amazon.com", "amazon.co.uk", "amzn.to"],
+      whatsapp: ["whatsapp.com", "wa.me"],
+      dhl: ["dhl.com"],
+      fedex: ["fedex.com"],
+      ups: ["ups.com"],
+      netflix: ["netflix.com"],
+      instagram: ["instagram.com"],
+      facebook: ["facebook.com", "fb.com", "meta.com"],
+      binance: ["binance.com"],
+      coinbase: ["coinbase.com"],
+      docusign: ["docusign.com", "docusign.net"],
+      dropbox: ["dropbox.com"]
+    };
+
+    const blocklistSet = new Set();
+    const findingMap = new Map();
+    let lastShareText = "";
+
+    function matchesDomainOrSub(host, base) {
+      return host === base || host.endsWith("." + base);
+    }
+
+    function normalizeDefanged(text) {
+      return text
+        .replace(/hxxps?:\/\//gi, m => m.toLowerCase().replace("hxxp", "http"))
+        .replace(/\[\.\]/g, ".");
+    }
+
+    function extractArtifacts(rawText) {
+      const text = normalizeDefanged(rawText);
+      const urls = [];
+      const emails = [];
+      const domains = new Set();
+
+      const emailRegex = /\b[a-z0-9._%+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/gi;
+      let m;
+      while ((m = emailRegex.exec(text)) !== null) {
+        emails.push({ full: m[0].toLowerCase(), domain: m[1].toLowerCase() });
+        domains.add(m[1].toLowerCase());
+      }
+
+      const urlRegex = /\bhttps?:\/\/[^\s<>"']+/gi;
+      const seenUrlBounds = [];
+      while ((m = urlRegex.exec(text)) !== null) {
+        const cleaned = m[0].replace(/[.,!?;:)\]]+$/, "");
+        seenUrlBounds.push([m.index, m.index + m[0].length]);
+        try {
+          const parsed = new URL(cleaned);
+          const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+          const authority = cleaned.split("://")[1].split(/[/?#]/)[0];
+          urls.push({
+            raw: cleaned,
+            protocol: parsed.protocol,
+            host,
+            port: parsed.port,
+            hasAtTrick: authority.includes("@")
+          });
+          if (host) domains.add(host);
+        } catch (_) {}
+      }
+
+      // Catch bare domains like "fake-bank.pages.dev/login" without http://
+      const bareRegex = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24})(?:\/[^\s<>"']*)?/gi;
+      while ((m = bareRegex.exec(text)) !== null) {
+        const idx = m.index;
+        if (idx > 0 && text[idx - 1] === "@") continue;
+        if (seenUrlBounds.some(([s, e]) => idx >= s && idx < e)) continue;
+        const cleaned = m[0].replace(/[.,!?;:)\]]+$/, "");
+        const host = cleaned.split("/")[0].toLowerCase();
+        // Skip common file extensions mistaken for domains
+        if (/\.(pdf|docx?|xlsx?|png|jpe?g|gif|txt|csv|mp4|mp3)$/i.test(host)) continue;
+        urls.push({ raw: cleaned, protocol: "", host, port: "", hasAtTrick: false });
+        domains.add(host);
+      }
+
+      return { urls, emails, domains: Array.from(domains) };
+    }
+
+    function isIpAddress(host) {
+      return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":");
+    }
+
+    function hasSuspiciousUnicode(text) {
+      // Flags Cyrillic or Greek lookalike characters mixed with Latin
+      return /[a-z]/i.test(text) && /[\u0400-\u04FF\u0370-\u03FF]/.test(text);
+    }
+
+    function analyzeInput(rawText) {
+      const text = rawText.trim();
+      const lower = text.toLowerCase();
+      const { urls, emails, domains } = extractArtifacts(text);
+
+      let score = 0;
+      const reasons = [];
+      const added = new Set();
+
+      function addReason(key, points, message) {
+        if (added.has(key)) return;
+        added.add(key);
+        score += points;
+        reasons.push(message);
+      }
+
+      if (hasSuspiciousUnicode(text)) {
+        addReason("homoglyph", 50, "Contains hidden lookalike characters from another alphabet—a common trick used to fake trusted website names.");
+      }
+
+      for (const domain of domains) {
+        const bare = domain.replace(/^www\./, "");
+        if (blocklistSet.has(domain) || blocklistSet.has(bare)) {
+          addReason("blocklist-" + bare, 85, `Exact match in our live scam blocklist: "${domain}" has been reported for phishing or online fraud.`);
+        } else if (findingMap.has(domain) || findingMap.has(bare)) {
+          const info = findingMap.get(domain) || findingMap.get(bare);
+          addReason("report-" + bare, 70, `Flagged in our threat report (${info.level} risk): "${domain}".`);
+        }
+
+        if (domain.includes("xn--")) {
+          addReason("punycode", 45, `Uses punycode ("${domain}"), which scammers use to disguise fake lookalike domains.`);
+        }
+
+        if (isIpAddress(domain)) {
+          addReason("ip-host", 50, `Links directly to a raw IP address ("${domain}") instead of a real company website.`);
+        }
+
+        if (SHORTENERS.has(bare)) {
+          addReason("shortener", 25, `Uses a link shortener ("${bare}") that hides where the link really goes.`);
+        }
+
+        const abused = ABUSED_HOSTS.find(h => domain !== h && domain.endsWith("." + h));
+        if (abused) {
+          addReason("abused-host-" + abused, 30, `Hosted on a free website platform ("${abused}") heavily abused to spin up fake login and payment pages.`);
+        }
+
+        const tld = domain.split(".").pop();
+        if (RISKY_TLDS.has(tld)) {
+          addReason("tld-" + tld, 15, `Uses a ".${tld}" web address frequently seen in throwaway scam sites.`);
+        }
+
+        const labels = domain.split(".");
+        if (labels.length >= 4 && !abused) {
+          addReason("many-subs", 20, `Uses an unusually long chain of subdomains ("${domain}") to hide the real website name at the end.`);
+        }
+        if ((domain.match(/-/g) || []).length >= 3) {
+          addReason("many-hyphens", 15, `Contains many hyphens ("${domain}"), a common pattern in fake verification links.`);
+        }
+
+        // Brand impersonation in domain name
+        for (const [brand, officialList] of Object.entries(BRANDS)) {
+          const isOfficial = officialList.some(o => matchesDomainOrSub(domain, o));
+          if (!isOfficial && domain.includes(brand)) {
+            addReason("brand-" + brand, 50, `Mentions "${brand}" inside "${domain}", but this is NOT an official ${brand} website.`);
+          }
+        }
+
+        // Security/login bait words inside a non-official domain
+        if (/(login|signin|sign-in|verify|secure|update|account|wallet|support|billing|auth|confirm)/i.test(domain)) {
+          const isAnyOfficial = Object.values(BRANDS).some(list => list.some(o => matchesDomainOrSub(domain, o)));
+          if (!isAnyOfficial) {
+            addReason("bait-domain", 20, `The web address "${domain}" uses trust-bait words like "verify", "login", or "secure".`);
+          }
+        }
+      }
+
+      for (const u of urls) {
+        if (u.hasAtTrick) {
+          addReason("at-trick", 60, "Uses an '@' symbol inside a web link to disguise the true destination website.");
+        }
+        if (u.protocol === "http:") {
+          addReason("http-plain", 15, "Uses an unencrypted http:// link—legitimate login and payment pages use https://.");
+        }
+        if (u.port && u.port !== "80" && u.port !== "443") {
+          addReason("odd-port", 25, `Uses an unusual server port (:${u.port}), which normal business websites rarely do.`);
+        }
+      }
+
+      // Message-level social engineering checks
+      const urgencyMatches = lower.match(/\b(urgent|immediately|within 24 hours|within \d+ hours|suspended|deactivated|locked|blocked|final warning|action required|act now|expires today|avoid return|terminated)\b/g);
+      if (urgencyMatches) {
+        addReason("urgency", 20, "Uses urgent pressure or threats to rush you before you have time to think.");
+      }
+
+      const credMatches = lower.match(/\b(otp|one-time password|verification code|enter your pin|share your pin|cvv|seed phrase|recovery phrase|verify your password|confirm your password|confirm your details|sign in immediately|device code|bvn|ssn)\b/g);
+      if (credMatches) {
+        addReason("creds", 30, "Asks for sensitive login details, passwords, PINs, or verification codes.");
+      }
+
+      const becMatches = lower.match(/\b(updated bank details|new bank account|changed our bank|new account number|wire transfer|urgent invoice|vendor invoice|are you at your desk|keep this confidential|gift card|payroll update)\b/g);
+      if (becMatches) {
+        const uniqueBec = new Set(becMatches).size;
+        addReason("bec", uniqueBec >= 2 ? 45 : 25, "Matches Business Email Compromise (BEC) invoice or payment-change scam language.");
+      }
+
+      const lureMatches = lower.match(/\b(you have won|congratulations.*won|claim your prize|unclaimed funds|free grant|double your money|guaranteed return|lottery winner|unpaid fee)\b/g);
+      if (lureMatches) {
+        addReason("lure", 25, "Uses a prize, fee, or easy-money hook commonly found in SMS and WhatsApp scams.");
+      }
+
+      let level = "LOW";
+      let badge = "NO OBVIOUS RED FLAGS";
+      let title = "No known scam match found — still stay alert";
+      let sub = "This did not match our active phishing list or common scam traps, but brand-new scams can still slip past automated checks.";
+      let advice = [
+        "If it asks you to sign in or pay, open the official app or type the real website yourself instead of tapping links.",
+        "Never share passwords, PINs, or one-time codes (OTPs) with anyone.",
+        "If someone asks for money or changed bank details, verify with a quick phone call on a number you already trust."
+      ];
+
+      if (score >= 60) {
+        level = "HIGH";
+        badge = "HIGH RISK";
+        title = "Likely a scam — do not tap, pay, or reply";
+        sub = "Multiple strong scam indicators (or a confirmed phishing blocklist match) were found.";
+        advice = [
+          "Do not open the link, download files, or enter any password, card number, or OTP.",
+          "Delete the message and block/report the sender in your SMS, WhatsApp, or email app.",
+          "If you already typed a password, change it immediately on the real website and turn on 2-step verification."
+        ];
+      } else if (score >= 20) {
+        level = "MEDIUM";
+        badge = "BE CAREFUL";
+        title = "Suspicious signs found — double-check first";
+        sub = "We spotted warning signs often used in scams. Verify through an official channel before trusting it.";
+        advice = [
+          "Do not use the link or phone number inside this message to check your account.",
+          "Open the official app or website directly to see if there is any real notification.",
+          "If this is about an invoice, delivery, or bank transfer, confirm with the sender using a trusted phone number."
+        ];
+      }
+
+      if (reasons.length === 0) {
+        reasons.push("No links matched our live phishing blocklist, and no common scam wording or link tricks were detected.");
+      }
+
+      return { level, badge, title, sub, reasons, advice, domains, emails };
+    }
+
+    function renderResult(res) {
+      const card = document.getElementById("resultCard");
+      card.className = "card result " + res.level;
+      card.style.display = "block";
+
+      document.getElementById("verdictBadge").textContent = res.badge;
+      document.getElementById("verdictTitle").textContent = res.title;
+      document.getElementById("verdictSub").textContent = res.sub;
+
+      const checkedWrap = document.getElementById("checkedWrap");
+      if (res.domains.length > 0) {
+        checkedWrap.style.display = "block";
+        checkedWrap.textContent = "Websites / domains checked: " + res.domains.join(", ");
+      } else {
+        checkedWrap.style.display = "none";
+      }
+
+      const reasonsList = document.getElementById("reasonsList");
+      reasonsList.textContent = "";
+      res.reasons.forEach(r => {
+        const li = document.createElement("li");
+        li.textContent = r;
+        reasonsList.appendChild(li);
+      });
+
+      const adviceList = document.getElementById("adviceList");
+      adviceList.textContent = "";
+      res.advice.forEach(a => {
+        const li = document.createElement("li");
+        li.textContent = a;
+        adviceList.appendChild(li);
+      });
+
+      lastShareText =
+        `Scam Check Result: ${res.badge}\n` +
+        `${res.title}\n` +
+        (res.domains.length ? `Checked: ${res.domains.join(", ")}\n` : "") +
+        `Reasons:\n- ${res.reasons.join("\n- ")}\n` +
+        `Tip: Never tap suspicious links or share OTPs/passwords.`;
+
+      document.getElementById("copyMsg").textContent = "";
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function runCheck() {
+      const val = document.getElementById("inputText").value.trim();
+      if (!val) {
+        document.getElementById("inputText").focus();
+        return;
+      }
+      renderResult(analyzeInput(val));
+    }
+
+    document.getElementById("checkBtn").addEventListener("click", runCheck);
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      document.getElementById("inputText").value = "";
+      document.getElementById("resultCard").style.display = "none";
+      document.getElementById("inputText").focus();
+    });
+
+    document.getElementById("pasteBtn").addEventListener("click", async () => {
+      try {
+        const clip = await navigator.clipboard.readText();
+        if (clip) {
+          document.getElementById("inputText").value = clip;
+          runCheck();
+        }
+      } catch (_) {
+        const box = document.getElementById("inputText");
+        box.focus();
+        box.placeholder = "Tap and hold here, then choose Paste...";
+      }
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const msg = document.getElementById("copyMsg");
+      if (!lastShareText) return;
+      try {
+        await navigator.clipboard.writeText(lastShareText);
+        msg.textContent = "Copied!";
+      } catch (_) {
+        msg.textContent = "Could not auto-copy on this browser.";
+      }
+    });
+
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-sample");
+        document.getElementById("inputText").value = SAMPLES[key] || "";
+        runCheck();
+      });
+    });
+
+    async function loadFeeds() {
+      const pill = document.getElementById("feedStatus");
+      const updated = document.getElementById("updatedLine");
+      const [blRes, repRes] = await Promise.allSettled([
+        fetch("blocklist.txt").then(r => r.ok ? r.text() : ""),
+        fetch("report.json").then(r => r.ok ? r.json() : null)
+      ]);
+
+      if (blRes.status === "fulfilled" && blRes.value) {
+        blRes.value.split(/\r?\n/).forEach(line => {
+          const d = line.trim().toLowerCase();
+          if (d && !d.startsWith("#")) blocklistSet.add(d);
+        });
+      }
+
+      let updatedAt = "";
+      if (repRes.status === "fulfilled" && repRes.value) {
+        updatedAt = repRes.value.generated_at || "";
+        (repRes.value.findings || []).forEach(f => {
+          if (f.domain) findingMap.set(f.domain.toLowerCase(), f);
+        });
+      }
+
+      if (blocklistSet.size > 0) {
+        pill.textContent = `Live protection ready · ${blocklistSet.size.toLocaleString()} known scam sites loaded`;
+      } else {
+        pill.textContent = "Smart link & message scanner ready (offline mode)";
+      }
+
+      if (updatedAt) {
+        updated.textContent = `Scam database last updated: ${updatedAt}`;
+      }
+    }
+
+    loadFeeds();
+  </script>
+</body>
+</html>
