@@ -16,6 +16,8 @@
       --border: #e2e8f0;
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
+      --wa: #16a34a;
+      --wa-dark: #15803d;
       --high-bg: #fef2f2;
       --high-border: #ef4444;
       --high-text: #991b1b;
@@ -33,7 +35,7 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding: 16px 14px 40px;
+      padding: 16px 14px 44px;
     }
     .wrap { max-width: 560px; margin: 0 auto; }
     header { margin-bottom: 16px; }
@@ -77,16 +79,20 @@
       gap: 8px;
       margin-top: 10px;
     }
-    button {
+    button, .btn-link {
       min-height: 46px;
       padding: 10px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 600;
       cursor: pointer;
       background: #ffffff;
       color: var(--text);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .btn-primary {
       background: var(--primary);
@@ -94,6 +100,12 @@
       color: #ffffff;
     }
     .btn-primary:active { background: var(--primary-dark); }
+    .btn-wa {
+      background: var(--wa);
+      border-color: var(--wa);
+      color: #ffffff;
+    }
+    .btn-wa:active { background: var(--wa-dark); }
     .samples { margin-top: 12px; }
     .samples-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
     .sample-row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -129,7 +141,7 @@
     ul { margin: 0; padding-left: 20px; }
     li { margin-bottom: 6px; font-size: 0.92rem; }
     .items-box {
-      background: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.72);
       border: 1px solid rgba(15, 23, 42, 0.1);
       border-radius: 8px;
       padding: 8px 10px;
@@ -137,8 +149,45 @@
       word-break: break-all;
       margin-top: 8px;
     }
-    .copy-row { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
-    .copy-msg { font-size: 0.85rem; color: var(--muted); }
+    .share-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(15, 23, 42, 0.12);
+    }
+    .share-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .copy-msg {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+    details {
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    summary {
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #334155;
+    }
+    pre.wa-preview {
+      margin: 8px 0 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: #1e293b;
+      line-height: 1.45;
+    }
     .privacy { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
     footer {
       text-align: center;
@@ -147,19 +196,22 @@
       margin-top: 18px;
     }
     footer a { color: #334155; }
+    @media (max-width: 420px) {
+      .share-actions { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <h1>Scam &amp; Link Checker</h1>
-      <p class="sub">Got a weird link, SMS, WhatsApp message, or email? Paste it below before you tap or reply.</p>
+      <p class="sub">Got a weird link, bank SMS, WhatsApp forward, or invoice email? Paste it below before you tap, call, or pay.</p>
       <div class="pill" id="feedStatus">Loading live scam list...</div>
     </header>
 
     <div class="card">
-      <label for="inputText">Paste a link, email address, or full message</label>
-      <textarea id="inputText" placeholder="Example: Urgent! Your account is locked. Verify now at https://..."></textarea>
+      <label for="inputText">Paste a link, email address, SMS, or WhatsApp message</label>
+      <textarea id="inputText" placeholder="Example: Dear Customer, your ATM card is blocked due to BVN update..."></textarea>
       <div class="actions">
         <button class="btn-primary" id="checkBtn" type="button">Check Now</button>
         <button id="pasteBtn" type="button">Paste</button>
@@ -168,8 +220,9 @@
       <div class="samples">
         <div class="samples-label">Try an example:</div>
         <div class="sample-row">
-          <button class="chip" type="button" data-sample="delivery">Fake delivery SMS</button>
-          <button class="chip" type="button" data-sample="login">Fake Microsoft login</button>
+          <button class="chip" type="button" data-sample="bvn">Fake GTBank / BVN SMS</button>
+          <button class="chip" type="button" data-sample="opay">Fake OPay / Grant link</button>
+          <button class="chip" type="button" data-sample="waCode">WhatsApp 6-digit trap</button>
           <button class="chip" type="button" data-sample="bec">Fake invoice email</button>
         </div>
       </div>
@@ -181,13 +234,22 @@
       <h2 class="verdict-title" id="verdictTitle"></h2>
       <p class="verdict-sub" id="verdictSub"></p>
       <div id="checkedWrap" class="items-box" style="display:none;"></div>
-      <div class="section-title" id="reasonsTitle">What we noticed</div>
+      <div class="section-title">Why we flagged this</div>
       <ul id="reasonsList"></ul>
       <div class="section-title">What to do next</div>
       <ul id="adviceList"></ul>
-      <div class="copy-row">
-        <button id="copyBtn" type="button">Copy warning to share</button>
+
+      <div class="share-box">
+        <div class="section-title" style="margin-top:0;">Warn a friend or family group</div>
+        <div class="share-actions">
+          <a class="btn-link btn-wa" id="waShareBtn" href="#" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+          <button id="copyBtn" type="button">Copy Breakdown</button>
+        </div>
         <span class="copy-msg" id="copyMsg"></span>
+        <details>
+          <summary>Preview WhatsApp "Explain why this is fake" message</summary>
+          <pre class="wa-preview" id="waPreview"></pre>
+        </details>
       </div>
     </div>
 
@@ -205,8 +267,9 @@
 
   <script>
     const SAMPLES = {
-      delivery: "DHL Notice: Your parcel could not be delivered due to an unpaid fee. Confirm your details within 24 hours to avoid return: https://dhl-parcel-verify.pages.dev/track",
-      login: "URGENT: Unusual sign-in detected on your Microsoft 365 account. Your account will be suspended today. Verify your password immediately at http://microsoft-security-check.xyz/login",
+      bvn: "GTBank Alert: Dear Customer, your ATM card has been restricted due to incomplete BVN/NIN linkage. Call Customer Care immediately on 0803-555-0192 or visit https://gtbank-bvn-update.pages.dev to reactivate your account.",
+      opay: "Congrats! CBN & OPay Youth Empowerment Grant is live. Claim your N50,000 bonus today and share to 5 WhatsApp groups to unlock payout: https://opay-grant-claim.pages.dev/bonus",
+      waCode: "Hi, sorry I mistakenly sent my 6-digit verification code to your phone by SMS. Please forward it to me urgently, I am trying to log back into my account.",
       bec: "Hi, are you at your desk? Please keep this confidential. We changed our bank account details—process the urgent vendor invoice today by wire transfer to the new account number."
     };
 
@@ -219,7 +282,7 @@
       "pages.dev", "workers.dev", "vercel.app", "netlify.app", "web.app",
       "firebaseapp.com", "github.io", "craftum.io", "weebly.com", "blogspot.com",
       "ngrok-free.app", "trycloudflare.com", "duckdns.org", "glitch.me",
-      "000webhostapp.com", "azurewebsites.net"
+      "000webhostapp.com", "azurewebsites.net", "sites.google.com", "forms.gle"
     ];
 
     const RISKY_TLDS = new Set([
@@ -227,27 +290,58 @@
       "zip", "mov", "icu", "buzz", "cfd", "sbs", "rest", "cam"
     ]);
 
-    const BRANDS = {
-      microsoft: ["microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com", "sharepoint.com", "onedrive.com", "aka.ms"],
-      office365: ["microsoft.com", "office.com", "office365.com", "microsoftonline.com"],
-      outlook: ["outlook.com", "live.com", "microsoft.com"],
-      google: ["google.com", "gmail.com", "youtube.com", "goo.gle"],
-      apple: ["apple.com", "icloud.com"],
-      icloud: ["icloud.com", "apple.com"],
-      paypal: ["paypal.com"],
-      amazon: ["amazon.com", "amazon.co.uk", "amzn.to"],
-      whatsapp: ["whatsapp.com", "wa.me"],
-      dhl: ["dhl.com"],
-      fedex: ["fedex.com"],
-      ups: ["ups.com"],
-      netflix: ["netflix.com"],
-      instagram: ["instagram.com"],
-      facebook: ["facebook.com", "fb.com", "meta.com"],
-      binance: ["binance.com"],
-      coinbase: ["coinbase.com"],
-      docusign: ["docusign.com", "docusign.net"],
-      dropbox: ["dropbox.com"]
-    };
+    // Structured brand catalog (Nigerian banks/fintechs/agencies + major global targets)
+    // Tokens of 4 characters or fewer use separator-boundary matching to avoid false positives.
+    const BRANDS = [
+      // Nigerian Banks & Fintechs
+      { name: "GTBank / GTCO", tokens: ["gtbank", "gtco", "guarantytrust"], official: ["gtbank.com", "gtcoplc.com"] },
+      { name: "OPay", tokens: ["opay", "opayng", "opaylogin", "opaybonus", "opaygrant"], official: ["opayweb.com", "opaycheckout.com"] },
+      { name: "PalmPay", tokens: ["palmpay"], official: ["palmpay.com", "palmpay.co"] },
+      { name: "Moniepoint", tokens: ["moniepoint", "moniept"], official: ["moniepoint.com", "teamapt.com"] },
+      { name: "Kuda", tokens: ["kuda", "kudabank", "kudamfb"], official: ["kuda.com", "kudabank.com"] },
+      { name: "Access Bank", tokens: ["accessbank", "accessmore"], official: ["accessbankplc.com", "accesscorporation.com"] },
+      { name: "Zenith Bank", tokens: ["zenithbank", "zenith"], official: ["zenithbank.com"] },
+      { name: "UBA", tokens: ["uba", "ubagroup", "ubaonline", "ubaleo"], official: ["ubagroup.com"] },
+      { name: "FirstBank", tokens: ["firstbank", "firstmobile", "fbn"], official: ["firstbanknigeria.com"] },
+      { name: "Fidelity Bank", tokens: ["fidelitybank"], official: ["fidelitybank.ng"] },
+      { name: "Stanbic IBTC", tokens: ["stanbic", "stanbicibtc"], official: ["stanbicibtcbank.com", "stanbicibtc.com"] },
+      { name: "Wema Bank / ALAT", tokens: ["wema", "wemabank", "alat", "alatbywema"], official: ["wemabank.com", "alat.ng"] },
+      { name: "FCMB", tokens: ["fcmb"], official: ["fcmb.com"] },
+      { name: "Sterling Bank", tokens: ["sterlingbank", "onebank"], official: ["sterling.ng"] },
+      { name: "Paystack", tokens: ["paystack"], official: ["paystack.com"] },
+      { name: "Flutterwave", tokens: ["flutterwave"], official: ["flutterwave.com"] },
+
+      // Nigerian Public Agencies & Telcos
+      { name: "CBN", tokens: ["cbn", "cbngrant", "cbnportal", "centralbankng"], official: ["cbn.gov.ng"] },
+      { name: "NIMC", tokens: ["nimc", "nimcportal", "ninverify"], official: ["nimc.gov.ng"] },
+      { name: "NIPOST", tokens: ["nipost"], official: ["nipost.gov.ng"] },
+      { name: "EFCC", tokens: ["efcc"], official: ["efcc.gov.ng"] },
+      { name: "JAMB", tokens: ["jamb", "jambportal"], official: ["jamb.gov.ng"] },
+      { name: "MTN", tokens: ["mtn", "mtnng", "mtndata", "mtnbonus"], official: ["mtn.ng", "mtnonline.com", "mtn.com"] },
+      { name: "Airtel", tokens: ["airtel"], official: ["airtel.com.ng", "airtel.africa"] },
+      { name: "Glo", tokens: ["glo", "gloworld", "glodata"], official: ["gloworld.com"] },
+
+      // Global Targets
+      { name: "Microsoft", tokens: ["microsoft", "office365", "outlook", "sharepoint", "onedrive"], official: ["microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com", "sharepoint.com", "onedrive.com", "aka.ms"] },
+      { name: "Google", tokens: ["google", "gmail"], official: ["google.com", "gmail.com", "youtube.com", "goo.gle"] },
+      { name: "Apple / iCloud", tokens: ["apple", "icloud"], official: ["apple.com", "icloud.com"] },
+      { name: "PayPal", tokens: ["paypal"], official: ["paypal.com"] },
+      { name: "Amazon", tokens: ["amazon"], official: ["amazon.com", "amazon.co.uk", "amzn.to"] },
+      { name: "WhatsApp", tokens: ["whatsapp"], official: ["whatsapp.com", "wa.me"] },
+      { name: "DHL", tokens: ["dhl"], official: ["dhl.com"] },
+      { name: "FedEx", tokens: ["fedex"], official: ["fedex.com"] },
+      { name: "UPS", tokens: ["ups"], official: ["ups.com"] },
+      { name: "Netflix", tokens: ["netflix"], official: ["netflix.com"] },
+      { name: "Instagram", tokens: ["instagram"], official: ["instagram.com"] },
+      { name: "Facebook", tokens: ["facebook"], official: ["facebook.com", "fb.com", "meta.com"] },
+      { name: "Binance", tokens: ["binance"], official: ["binance.com"] },
+      { name: "Coinbase", tokens: ["coinbase"], official: ["coinbase.com"] },
+      { name: "DocuSign", tokens: ["docusign"], official: ["docusign.com", "docusign.net"] },
+      { name: "Dropbox", tokens: ["dropbox"], official: ["dropbox.com"] }
+    ];
+
+    const NG_ENTITY_PROSE_RE = /\b(gtbank|gtco|opay|palmpay|moniepoint|kuda|access\s*bank|zenith\s*bank|zenith|first\s*bank|firstbank|uba|fidelity\s*bank|stanbic|wema\s*bank|alat|fcmb|sterling\s*bank|polaris\s*bank|union\s*bank|ecobank|cbn|nimc|nipost|efcc|mtn|airtel|glo)\b/i;
+    const NG_MOBILE_RE = /(?:\+?234[\s-]?|0)(?:70|80|81|90|91)\d(?:[\s-]?\d){7}\b/g;
 
     const blocklistSet = new Set();
     const findingMap = new Map();
@@ -255,6 +349,18 @@
 
     function matchesDomainOrSub(host, base) {
       return host === base || host.endsWith("." + base);
+    }
+
+    function domainMentionsToken(domain, token) {
+      if (token.length <= 4) {
+        const re = new RegExp("(^|[.-])" + token + "([.-]|$|\\d)", "i");
+        return re.test(domain);
+      }
+      return domain.includes(token);
+    }
+
+    function isAnyOfficialDomain(domain) {
+      return BRANDS.some(b => b.official.some(o => matchesDomainOrSub(domain, o)));
     }
 
     function normalizeDefanged(text) {
@@ -296,7 +402,6 @@
         } catch (_) {}
       }
 
-      // Catch bare domains like "fake-bank.pages.dev/login" without http://
       const bareRegex = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24})(?:\/[^\s<>"']*)?/gi;
       while ((m = bareRegex.exec(text)) !== null) {
         const idx = m.index;
@@ -304,7 +409,6 @@
         if (seenUrlBounds.some(([s, e]) => idx >= s && idx < e)) continue;
         const cleaned = m[0].replace(/[.,!?;:)\]]+$/, "");
         const host = cleaned.split("/")[0].toLowerCase();
-        // Skip common file extensions mistaken for domains
         if (/\.(pdf|docx?|xlsx?|png|jpe?g|gif|txt|csv|mp4|mp3)$/i.test(host)) continue;
         urls.push({ raw: cleaned, protocol: "", host, port: "", hasAtTrick: false });
         domains.add(host);
@@ -318,7 +422,6 @@
     }
 
     function hasSuspiciousUnicode(text) {
-      // Flags Cyrillic or Greek lookalike characters mixed with Latin
       return /[a-z]/i.test(text) && /[\u0400-\u04FF\u0370-\u03FF]/.test(text);
     }
 
@@ -339,16 +442,16 @@
       }
 
       if (hasSuspiciousUnicode(text)) {
-        addReason("homoglyph", 50, "Contains hidden lookalike characters from another alphabet—a common trick used to fake trusted website names.");
+        addReason("homoglyph", 50, "Contains hidden lookalike letters from another alphabet—a trick scammers use to fake trusted website names.");
       }
 
       for (const domain of domains) {
         const bare = domain.replace(/^www\./, "");
         if (blocklistSet.has(domain) || blocklistSet.has(bare)) {
-          addReason("blocklist-" + bare, 85, `Exact match in our live scam blocklist: "${domain}" has been reported for phishing or online fraud.`);
+          addReason("blocklist-" + bare, 85, `Exact match in our live scam database: "${domain}" has already been reported for phishing or fraud.`);
         } else if (findingMap.has(domain) || findingMap.has(bare)) {
           const info = findingMap.get(domain) || findingMap.get(bare);
-          addReason("report-" + bare, 70, `Flagged in our threat report (${info.level} risk): "${domain}".`);
+          addReason("report-" + bare, 70, `Flagged in our threat feed (${info.level} risk): "${domain}".`);
         }
 
         if (domain.includes("xn--")) {
@@ -360,76 +463,112 @@
         }
 
         if (SHORTENERS.has(bare)) {
-          addReason("shortener", 25, `Uses a link shortener ("${bare}") that hides where the link really goes.`);
+          addReason("shortener", 25, `Uses a link shortener ("${bare}") that hides where the link actually goes.`);
         }
 
-        const abused = ABUSED_HOSTS.find(h => domain !== h && domain.endsWith("." + h));
+        const abused = ABUSED_HOSTS.find(h => domain === h || domain.endsWith("." + h));
         if (abused) {
-          addReason("abused-host-" + abused, 30, `Hosted on a free website platform ("${abused}") heavily abused to spin up fake login and payment pages.`);
+          addReason("abused-host-" + abused, 30, `Hosted on "${abused}"—a free page/form builder anyone can spin up in minutes. Real banks never ask for BVN, PINs, or logins there.`);
         }
 
         const tld = domain.split(".").pop();
         if (RISKY_TLDS.has(tld)) {
-          addReason("tld-" + tld, 15, `Uses a ".${tld}" web address frequently seen in throwaway scam sites.`);
+          addReason("tld-" + tld, 15, `Uses a ".${tld}" address commonly seen in throwaway scam websites.`);
         }
 
         const labels = domain.split(".");
         if (labels.length >= 4 && !abused) {
-          addReason("many-subs", 20, `Uses an unusually long chain of subdomains ("${domain}") to hide the real website name at the end.`);
+          addReason("many-subs", 20, `Uses a long chain of subdomains ("${domain}") to disguise the true website name at the end.`);
         }
         if ((domain.match(/-/g) || []).length >= 3) {
-          addReason("many-hyphens", 15, `Contains many hyphens ("${domain}"), a common pattern in fake verification links.`);
+          addReason("many-hyphens", 15, `Contains many hyphens ("${domain}"), a common pattern in fake bank or verification links.`);
         }
 
-        // Brand impersonation in domain name
-        for (const [brand, officialList] of Object.entries(BRANDS)) {
-          const isOfficial = officialList.some(o => matchesDomainOrSub(domain, o));
-          if (!isOfficial && domain.includes(brand)) {
-            addReason("brand-" + brand, 50, `Mentions "${brand}" inside "${domain}", but this is NOT an official ${brand} website.`);
+        // Brand impersonation check (Nigerian banks/fintechs + global brands)
+        for (const brand of BRANDS) {
+          const isOfficial = brand.official.some(o => matchesDomainOrSub(domain, o));
+          if (!isOfficial && brand.tokens.some(t => domainMentionsToken(domain, t))) {
+            const realList = brand.official.slice(0, 2).join(" or ");
+            addReason(
+              "brand-" + brand.name,
+              55,
+              `Pretends to be ${brand.name} ("${domain}"), but real ${brand.name} websites only end in ${realList}.`
+            );
           }
         }
 
-        // Security/login bait words inside a non-official domain
-        if (/(login|signin|sign-in|verify|secure|update|account|wallet|support|billing|auth|confirm)/i.test(domain)) {
-          const isAnyOfficial = Object.values(BRANDS).some(list => list.some(o => matchesDomainOrSub(domain, o)));
-          if (!isAnyOfficial) {
-            addReason("bait-domain", 20, `The web address "${domain}" uses trust-bait words like "verify", "login", or "secure".`);
+        if (/(login|signin|sign-in|verify|secure|update|account|wallet|support|billing|auth|confirm|bvn|nin|grant|bonus|promo|claim)/i.test(domain)) {
+          if (!isAnyOfficialDomain(domain)) {
+            addReason("bait-domain", 20, `The link "${domain}" uses bait words like "bvn", "verify", "bonus", or "login" on an unofficial website.`);
           }
         }
       }
 
       for (const u of urls) {
         if (u.hasAtTrick) {
-          addReason("at-trick", 60, "Uses an '@' symbol inside a web link to disguise the true destination website.");
+          addReason("at-trick", 60, "Uses an '@' symbol inside a link to hide the real website it sends you to.");
         }
         if (u.protocol === "http:") {
-          addReason("http-plain", 15, "Uses an unencrypted http:// link—legitimate login and payment pages use https://.");
+          addReason("http-plain", 15, "Uses an unencrypted http:// link—real banking and login sites use https://.");
         }
         if (u.port && u.port !== "80" && u.port !== "443") {
-          addReason("odd-port", 25, `Uses an unusual server port (:${u.port}), which normal business websites rarely do.`);
+          addReason("odd-port", 25, `Uses an unusual server port (:${u.port}), which real banks and companies do not use.`);
         }
       }
 
-      // Message-level social engineering checks
-      const urgencyMatches = lower.match(/\b(urgent|immediately|within 24 hours|within \d+ hours|suspended|deactivated|locked|blocked|final warning|action required|act now|expires today|avoid return|terminated)\b/g);
+      // Nigerian bank/fintech/BVN/NIN/grant/WhatsApp scam pattern checks
+      const ngBvnHit = /\b(bvn|nin\s*(link|linkage|update|verif)|link your bvn|link your nin|update your bvn|re-?validate your bvn|atm card\s*(has been\s*)?(blocked|restricted|suspended|deactivated)|account\s*(has been\s*)?(restricted|blocked|suspended)|tier\s*3\s*upgrade|kyc\s*(update|verif)|cbn\s*(directive|mandate)|reactivate your account)\b/i.test(text);
+      if (ngBvnHit) {
+        addReason("ng-bvn", 35, "Uses BVN/NIN linkage, KYC, or 'ATM card blocked' fear tactics—one of the most common bank scams in Nigeria.");
+      }
+
+      const ngGrantHit = /\b(fg\s*grant|federal government grant|cbn\s*grant|youth empowerment grant|palliative|share (to|with)\s*\d+\s*(whatsapp\s*)?(groups|friends|contacts)|forward (to|with)\s*\d+\s*(groups|friends|contacts)|claim (your\s*)?(n|₦|ngn)?\s*\d[\d,]*\s*(bonus|grant|cash|payout)|free\s*\d+\s*gb\s*data|opay\s*(bonus|promo|grant)|palmpay\s*(bonus|promo|grant)|moniepoint\s*(bonus|promo|grant))\b/i.test(text);
+      if (ngGrantHit) {
+        addReason("ng-grant", 40, "Matches a fake grant, cash bonus, or 'share to 5 WhatsApp groups' viral scam—real agencies and fintechs never require group forwards to pay you.");
+      }
+
+      const waHijackHit = /\b(mistakenly sent.*code|sent.*code.*by mistake|6[-\s]?digit\s*(verification\s*)?code|whatsapp\s*(verification\s*)?code|forward (the|that|it) code)\b/i.test(text);
+      if (waHijackHit) {
+        addReason("wa-hijack", 55, "Classic WhatsApp takeover scam—if you send anyone that 6-digit SMS code, they immediately steal your WhatsApp account.");
+      }
+
+      const fakeReversalHit = /\b(mistakenly transferred|wrong transfer|sent money to you by mistake|pos reversal|refund immediately|send it back now)\b/i.test(text);
+      if (fakeReversalHit) {
+        addReason("fake-reversal", 30, "Matches a 'mistaken transfer / fake alert' pressure tactic—never send money back before verifying the real balance inside your own bank app.");
+      }
+
+      // Linkless Nigerian bank/agency SMS telling victims to call a random mobile number
+      const entityMatch = text.match(NG_ENTITY_PROSE_RE);
+      const mobileMatches = text.match(NG_MOBILE_RE) || [];
+      if (entityMatch && mobileMatches.length > 0 && (ngBvnHit || /\b(call|whatsapp|contact|customer\s*care|help\s*desk|urgent|immediately|blocked|restricted|suspended)\b/i.test(text))) {
+        const sampleNum = mobileMatches[0].trim();
+        addReason(
+          "ng-mobile-bank",
+          45,
+          `Mentions ${entityMatch[1]} and tells you to call or chat a personal mobile number (${sampleNum})—real banks and agencies do not use random 070/080/081/090/091 numbers to fix BVN, NIN, or card issues.`
+        );
+      }
+
+      // General social engineering & BEC checks
+      const urgencyMatches = lower.match(/\b(urgent|urgently|immediately|within 24 hours|within \d+ hours|suspended|deactivated|locked|blocked|final warning|action required|act now|expires today|avoid return|terminated)\b/g);
       if (urgencyMatches) {
         addReason("urgency", 20, "Uses urgent pressure or threats to rush you before you have time to think.");
       }
 
-      const credMatches = lower.match(/\b(otp|one-time password|verification code|enter your pin|share your pin|cvv|seed phrase|recovery phrase|verify your password|confirm your password|confirm your details|sign in immediately|device code|bvn|ssn)\b/g);
+      const credMatches = lower.match(/\b(otp|one-time password|verification code|enter your pin|share your pin|atm pin|cvv|seed phrase|recovery phrase|verify your password|confirm your password|confirm your details|sign in immediately|device code|hard token|soft token)\b/g);
       if (credMatches) {
-        addReason("creds", 30, "Asks for sensitive login details, passwords, PINs, or verification codes.");
+        addReason("creds", 30, "Asks for sensitive login details, passwords, PINs, card CVV, tokens, or OTP codes.");
       }
 
       const becMatches = lower.match(/\b(updated bank details|new bank account|changed our bank|new account number|wire transfer|urgent invoice|vendor invoice|are you at your desk|keep this confidential|gift card|payroll update)\b/g);
       if (becMatches) {
         const uniqueBec = new Set(becMatches).size;
-        addReason("bec", uniqueBec >= 2 ? 45 : 25, "Matches Business Email Compromise (BEC) invoice or payment-change scam language.");
+        addReason("bec", uniqueBec >= 2 ? 45 : 25, "Matches Business Email Compromise (BEC) invoice or bank-detail-change scam language.");
       }
 
-      const lureMatches = lower.match(/\b(you have won|congratulations.*won|claim your prize|unclaimed funds|free grant|double your money|guaranteed return|lottery winner|unpaid fee)\b/g);
+      const lureMatches = lower.match(/\b(you have won|congratulations.*won|claim your prize|unclaimed funds|double your money|guaranteed return|lottery winner|unpaid fee)\b/g);
       if (lureMatches) {
-        addReason("lure", 25, "Uses a prize, fee, or easy-money hook commonly found in SMS and WhatsApp scams.");
+        addReason("lure", 25, "Uses a prize, unpaid-fee, or easy-money hook commonly seen in SMS and WhatsApp scams.");
       }
 
       let level = "LOW";
@@ -437,30 +576,30 @@
       let title = "No known scam match found — still stay alert";
       let sub = "This did not match our active phishing list or common scam traps, but brand-new scams can still slip past automated checks.";
       let advice = [
-        "If it asks you to sign in or pay, open the official app or type the real website yourself instead of tapping links.",
-        "Never share passwords, PINs, or one-time codes (OTPs) with anyone.",
-        "If someone asks for money or changed bank details, verify with a quick phone call on a number you already trust."
+        "If it asks you to sign in, update BVN/NIN, or pay, open your official bank/service app directly instead of tapping any link.",
+        "Never share passwords, ATM PINs, tokens, or 6-digit OTP/WhatsApp codes with anyone—even a friend or 'customer care'.",
+        "If someone asks for money or changed bank details, confirm with a direct phone call on a number you already trust."
       ];
 
       if (score >= 60) {
         level = "HIGH";
-        badge = "HIGH RISK";
-        title = "Likely a scam — do not tap, pay, or reply";
-        sub = "Multiple strong scam indicators (or a confirmed phishing blocklist match) were found.";
+        badge = "HIGH RISK — LIKELY SCAM";
+        title = "Do not tap, call, share codes, or pay";
+        sub = "Strong scam indicators (or a confirmed phishing blocklist match) were found.";
         advice = [
-          "Do not open the link, download files, or enter any password, card number, or OTP.",
-          "Delete the message and block/report the sender in your SMS, WhatsApp, or email app.",
-          "If you already typed a password, change it immediately on the real website and turn on 2-step verification."
+          "Do not tap the link, call any phone number in the message, or share your BVN, PIN, password, or OTP.",
+          "Delete the message and block/report the sender on WhatsApp, SMS, or email.",
+          "If you already entered details, freeze your card/account immediately inside your official bank app and change your password."
         ];
       } else if (score >= 20) {
         level = "MEDIUM";
         badge = "BE CAREFUL";
         title = "Suspicious signs found — double-check first";
-        sub = "We spotted warning signs often used in scams. Verify through an official channel before trusting it.";
+        sub = "We spotted warning signs often used in scams. Verify through an official app or website before trusting it.";
         advice = [
           "Do not use the link or phone number inside this message to check your account.",
-          "Open the official app or website directly to see if there is any real notification.",
-          "If this is about an invoice, delivery, or bank transfer, confirm with the sender using a trusted phone number."
+          "Open your official bank, fintech, or company app directly to see if there is any real alert.",
+          "If this involves money, a delivery, or a transfer reversal, confirm independently first."
         ];
       }
 
@@ -469,6 +608,36 @@
       }
 
       return { level, badge, title, sub, reasons, advice, domains, emails };
+    }
+
+    function buildWhatsAppBreakdown(res) {
+      let headline = "*QUICK SCAM CHECK — No obvious red flags (still stay careful)*";
+      if (res.level === "HIGH") {
+        headline = "*SCAM ALERT — Please do NOT tap, call, or pay*";
+      } else if (res.level === "MEDIUM") {
+        headline = "*HEADS UP — This looks suspicious, double-check first*";
+      }
+
+      const lines = [headline];
+      if (res.domains.length > 0) {
+        lines.push(`*Checked:* ${res.domains.slice(0, 3).join(", ")}`);
+      }
+      lines.push("");
+      lines.push(res.level === "LOW" ? "*What the check found:*" : "*Why this looks fake:*");
+      res.reasons.slice(0, 4).forEach((r, idx) => {
+        lines.push(`${idx + 1}. ${r}`);
+      });
+      lines.push("");
+      lines.push("*What to do instead:*");
+      lines.push(`- ${res.advice[0]}`);
+      lines.push(`- ${res.advice[1]}`);
+
+      if (window.location.protocol === "https:" || window.location.protocol === "http:") {
+        lines.push("");
+        lines.push(`_Check suspicious links or SMS free: ${window.location.origin}${window.location.pathname}_`);
+      }
+
+      return lines.join("\n");
     }
 
     function renderResult(res) {
@@ -504,14 +673,11 @@
         adviceList.appendChild(li);
       });
 
-      lastShareText =
-        `Scam Check Result: ${res.badge}\n` +
-        `${res.title}\n` +
-        (res.domains.length ? `Checked: ${res.domains.join(", ")}\n` : "") +
-        `Reasons:\n- ${res.reasons.join("\n- ")}\n` +
-        `Tip: Never tap suspicious links or share OTPs/passwords.`;
-
+      lastShareText = buildWhatsAppBreakdown(res);
+      document.getElementById("waPreview").textContent = lastShareText;
+      document.getElementById("waShareBtn").href = "https://wa.me/?text=" + encodeURIComponent(lastShareText);
       document.getElementById("copyMsg").textContent = "";
+
       card.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
@@ -551,9 +717,9 @@
       if (!lastShareText) return;
       try {
         await navigator.clipboard.writeText(lastShareText);
-        msg.textContent = "Copied!";
+        msg.textContent = "Copied! Ready to paste into WhatsApp or SMS.";
       } catch (_) {
-        msg.textContent = "Could not auto-copy on this browser.";
+        msg.textContent = "Could not auto-copy on this browser—open the preview below to copy manually.";
       }
     });
 
